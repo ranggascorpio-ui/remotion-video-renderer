@@ -3,16 +3,12 @@ on:
   workflow_dispatch:
     inputs:
       chat_id:
-        description: "Telegram Chat ID"
         required: true
       mode_label:
-        description: "Label Paket Render"
         required: false
         default: "Auto-Edit Remotion"
       props_json:
-        description: "JSON Props untuk Remotion"
         required: true
-
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -22,17 +18,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install
+      - name: Install Dependencies
+        run: npm install
+      - name: Simpan Props JSON
+        env:
+          PROPS_JSON: ${{ github.event.inputs.props_json }}
+        run: printf '%s' "$PROPS_JSON" > props.json
       - name: Render Video Remotion
         run: |
           mkdir -p out
-          npx remotion render src/index.ts DracinPromo out/hasil-edit.mp4 \
-            --props='${{ github.event.inputs.props_json }}' \
-            --codec=h264 --crf=22
-      - name: Kirim Video Langsung ke Telegram User
+          npx remotion render src/index.ts DracinPromo out/hasil-edit.mp4 --props=props.json --codec=h264 --crf=22
+      - name: Kirim Video ke Telegram
         run: |
-          curl -s -X POST "https://api.telegram.org/bot${{ secrets.BOT_TOKEN }}/sendVideo" \
-            -F chat_id="${{ github.event.inputs.chat_id }}" \
-            -F video="@out/hasil-edit.mp4" \
-            -F supports_streaming="true" \
-            -F caption="✅ Video (${{ github.event.inputs.mode_label }}) selesai dirakit otomatis oleh Master AI Studio!"
+          RES=$(curl -s -X POST "https://api.telegram.org/bot${{ secrets.BOT_TOKEN }}/sendVideo" -F chat_id="${{ github.event.inputs.chat_id }}" -F video="@out/hasil-edit.mp4" -F supports_streaming="true" -F caption="✅ Video (${{ github.event.inputs.mode_label }}) selesai dirakit Master AI Studio!")
+          echo "$RES"
+          echo "$RES" | grep -q '"ok":true'
+      - name: Lapor Jika Render Gagal
+        if: failure()
+        run: |
+          curl -s -X POST "https://api.telegram.org/bot${{ secrets.BOT_TOKEN }}/sendMessage" -d chat_id="${{ github.event.inputs.chat_id }}" --data-urlencode text="❌ Render video gagal di server cloud. Cek tab Actions di GitHub untuk detail error."
