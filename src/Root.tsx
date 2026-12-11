@@ -14,9 +14,9 @@ export const RemotionRoot: React.FC = () => {
       calculateMetadata={({ props }) => {
         const c1 = props.clip1Frames || 300;
         const c2 = props.clip2File && props.clip2Frames ? props.clip2Frames : 0;
-        const cta = props.showCtaEndCard === false ? 0 : (props.ctaFrames ?? 90);
-        const total = Math.min(1800, Math.max(90, c1 + c2 + cta));
-        return { durationInFrames: total, fps: 30, width: 1080, height: 1920 };
+        const noCta = props.showCtaEndCard === false || props.ctaType === "none";
+        const cta = noCta ? 0 : (props.ctaFrames ?? 90);
+        return { durationInFrames: Math.min(1800, Math.max(90, c1 + c2 + cta)), fps: 30, width: 1080, height: 1920 };
       }}
       defaultProps={{
         mode: "standar",
@@ -26,11 +26,13 @@ export const RemotionRoot: React.FC = () => {
         clip2Frames: 0,
         hookTitle: "",
         subtitles: [],
+        ctaType: "promo",
         showCtaEndCard: true,
+        showWatermark: true,
         ctaFrames: 90,
         promoCode: "DRACINVVIP",
         siteUrl: "mastergenerativebot.vercel.app",
-        telegramHandle: "@MasterGenerative_bot"
+        telegramHandle: "@MasterGenerative_bot",
       } satisfies DracinPromoProps}
     />
   );
